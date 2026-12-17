@@ -53,9 +53,11 @@ export const LIGHTS = ['free', 'vehicle', 'aircraft']
 // Where the game is played: on its cabinet's screen in the hall, or filling the view.
 export const DISPLAYS = ['fullscreen', 'cabinet']
 // Control hardware shown on the cabinet deck. Each maps to standard browser input.
-export const LAYOUTS = ['stick', 'rotary', 'twin', 'trackball', 'spinner', 'wheel', 'yoke', 'flippers', 'buttons', 'pointer', 'keys', 'custom']
+export const LAYOUTS = ['stick', 'rotary', 'twin', 'trackball', 'spinner', 'wheel', 'yoke', 'gun', 'flippers', 'buttons', 'pointer', 'keys', 'custom']
 // Parts a creator may place on a custom deck.
-export const PARTS = ['stick', 'rotary', 'trackball', 'spinner', 'wheel', 'yoke', 'button']
+export const PARTS = ['stick', 'rotary', 'trackball', 'spinner', 'wheel', 'yoke', 'gun', 'button']
+// Who a game is suitable for. Shown on its card, and used to filter the hall.
+export const RATINGS = ['everyone', 'teen', 'mature']
 
 function check(pass, message) { if (!pass) throw new Error(message) }
 function record(v, path, allowed) {
@@ -82,7 +84,7 @@ function archive(v, path, max, extra = [], ext = 'zip') {
 export function parseManifest(input) {
   const raw = record(input, 'tilt.json', ['schemaVersion', 'engine', 'version', 'name', 'genre', 'difficulty',
     'description', 'instructions', 'primary', 'secondary', 'discoverable', 'derivedFrom', 'cabinet', 'controls',
-    'vr', 'display', 'network', 'preview', 'game', 'attract', 'motion'])
+    'vr', 'display', 'network', 'preview', 'game', 'attract', 'motion', 'hands', 'rating'])
   check(raw.schemaVersion === 3 && raw.engine === 'tilt-v3', 'Use schemaVersion 3 and engine tilt-v3.')
   check(typeof raw.version === 'string' && /^(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})$/.test(raw.version), 'version must look like 1.0.0.')
   check(['Easy', 'Medium', 'Advanced', 'Expert'].includes(raw.difficulty), 'difficulty must be Easy, Medium, Advanced or Expert.')
@@ -196,7 +198,7 @@ export function parseManifest(input) {
     cabinet.screens = screens
   }
 
-  const ctl = record(raw.controls ?? { layout: 'keys' }, 'controls', ['layout', 'buttons', 'items', 'model'])
+  const ctl = record(raw.controls ?? { layout: 'keys' }, 'controls', ['layout', 'buttons', 'items', 'model', 'guns'])
   check(LAYOUTS.includes(ctl.layout), 'controls.layout must be one of ' + LAYOUTS.join(', ') + '.')
   const buttons = ctl.buttons ?? []
   check(Array.isArray(buttons) && buttons.length <= 8, 'controls.buttons takes up to 8 labels.')
@@ -213,8 +215,11 @@ export function parseManifest(input) {
   }))
 
   // A creator's own steering wheel or yoke, in place of the stock part.
-  const steers = ['wheel', 'yoke'].includes(ctl.layout) || (items ?? []).some(item => item.type === 'wheel' || item.type === 'yoke')
-  check(ctl.model === undefined || steers, 'controls.model replaces a wheel or yoke. Use a layout that has one.')
+  const steers = ['wheel', 'yoke', 'gun'].includes(ctl.layout) || (items ?? []).some(item => ['wheel', 'yoke', 'gun'].includes(item.type))
+  check(ctl.model === undefined || steers, 'controls.model replaces a wheel, yoke or gun. Use a layout that has one.')
+  // One or two light guns. Each is a pointer on the screen with a trigger.
+  check(ctl.guns === undefined || (ctl.layout === 'gun' && (ctl.guns === 1 || ctl.guns === 2)), 'controls.guns is 1 or 2, for the gun layout.')
+  const guns = ctl.layout === 'gun' ? ctl.guns ?? 1 : undefined
   const controlModel = ctl.model === undefined ? undefined : file(ctl.model, 'glb', 'controls.model')
   check(!controlModel || controlModel !== cabinet.model, 'controls.model and cabinet.model need different files.')
   check(raw.vr === undefined || raw.vr === 'cabinet' || raw.vr === 'none', 'vr must be cabinet or none.')
@@ -240,13 +245,17 @@ export function parseManifest(input) {
     description: label(raw.description, 220, 'description'),
     primary: color(raw.primary, 'primary'), secondary: color(raw.secondary, 'secondary'),
     discoverable: raw.discoverable !== false,
-    cabinet, controls: { layout: ctl.layout, buttons: buttons.map((b, i) => label(b, 8, 'controls.buttons[' + i + ']')), ...(items ? { items } : {}), ...(controlModel ? { model: controlModel } : {}) },
+    cabinet, controls: { layout: ctl.layout, buttons: buttons.map((b, i) => label(b, 8, 'controls.buttons[' + i + ']')), ...(items ? { items } : {}), ...(controlModel ? { model: controlModel } : {}), ...(guns ? { guns } : {}) },
     vr: raw.vr ?? 'cabinet', display: raw.display ?? 'fullscreen', network: [...new Set(network)],
     preview, game: { ...game, entry },
   }
   if (raw.instructions !== undefined) out.instructions = label(raw.instructions, 400, 'instructions')
   if (raw.derivedFrom !== undefined) out.derivedFrom = raw.derivedFrom
   if (attract) out.attract = attract
+  // The game can be played with hands alone in VR: pinch to press, no controller buttons.
+  if (raw.hands !== undefined) { check(typeof raw.hands === 'boolean', 'hands must be true or false.'); if (raw.hands) out.hands = true }
+  check(raw.rating === undefined || RATINGS.includes(raw.rating), 'rating must be one of ' + RATINGS.join(', ') + '.')
+  out.rating = raw.rating ?? 'everyone'
   // The game calls tilt.motion(), so a player with a motion seat can ride it.
   if (raw.motion !== undefined) { check(typeof raw.motion === 'boolean', 'motion must be true or false.'); if (raw.motion) out.motion = true }
   return out
