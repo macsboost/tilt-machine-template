@@ -27,10 +27,14 @@
   "display": "fullscreen",
   "network": [],
   "preview": {
-    "file": "preview.zip"
+    "file": "preview.zip",
+    "bytes": 1492,
+    "sha256": "2424d1d389a6000e1d6ff319dfdb03c4040af31ff6bd6a69a9014164424f6154"
   },
   "game": {
     "file": "game.zip",
+    "bytes": 5012,
+    "sha256": "37b482cfd2a85b642a823e02277ebaf322c1d2495a7dcc474abdf456b103ec96",
     "entry": "index.html"
   }
 }
