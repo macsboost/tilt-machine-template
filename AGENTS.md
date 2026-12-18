@@ -16,7 +16,7 @@ This repository is a Tilt Arcade game. It is an ordinary web page that the arcad
 - `controls.layout` `gun` (with `controls.guns` 1 or 2) is a light-gun game: read pointer events for aim and trigger, and `window.tilt.on('reload', fn)` for a shot off the screen.
 - Set `"hands": true` if the game plays in VR with pinches alone, and `"rating"` to `everyone`, `teen` or `mature`.
 - `window.tilt.lights({...})` drives the cabinet's lights: `rim` and `ring` strips take a colour, a list of colours or `{ pattern, color, speed }`. With `cabinet.lights` set to `vehicle` or `aircraft` the game switches named lamps (`brake`, `turn-left`, `hazard`, `headlights`, `nav`, `beacon`, `strobe`, `landing`) and the arcade runs their colours and flashing.
-- A `.glb` model in `preview/` can replace the ride-on vehicle (`cabinet.model`) or the wheel or yoke (`controls.model`). Metres, +Y up, +Z forward, textures embedded, at most 2 MiB and 30,000 triangles. Name the steering node `Handlebars`.
+- A `.glb` model in `preview/` can replace the ride-on vehicle (`cabinet.model`) or the wheel, yoke, light gun or joystick (`controls.model`). Metres, +Y up, +Z forward, textures embedded, at most 2 MiB and 30,000 triangles. Name the steering node `Handlebars`.
 - `cabinet.motion` sets how far a sitdown or rideon cabinet moves: `roll` up to 20 and `pitch` up to 15 degrees, `heave` up to 0.1 m.
 - In `tilt.json`, `display` is `fullscreen` for a game that fills the view or `cabinet` for a game played on the cabinet's screen.
 - `tilt.json` is the listing. Edit the name, genre, difficulty, description, instructions, colors and controls. Do not edit `bytes` or `sha256`. The release workflow writes them.

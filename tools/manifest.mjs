@@ -214,9 +214,10 @@ export function parseManifest(input) {
     return { type: part.type, x: part.x, y: part.y }
   }))
 
-  // A creator's own steering wheel or yoke, in place of the stock part.
-  const steers = ['wheel', 'yoke', 'gun'].includes(ctl.layout) || (items ?? []).some(item => ['wheel', 'yoke', 'gun'].includes(item.type))
-  check(ctl.model === undefined || steers, 'controls.model replaces a wheel, yoke or gun. Use a layout that has one.')
+  // A creator's own steering wheel, yoke, gun or joystick, in place of the stock part.
+  const swappable = ['wheel', 'yoke', 'gun', 'stick', 'rotary']
+  const steers = swappable.includes(ctl.layout) || ctl.layout === 'twin' || (items ?? []).some(item => swappable.includes(item.type))
+  check(ctl.model === undefined || steers, 'controls.model replaces a wheel, yoke, gun or joystick. Use a layout that has one.')
   // One or two light guns. Each is a pointer on the screen with a trigger.
   check(ctl.guns === undefined || (ctl.layout === 'gun' && (ctl.guns === 1 || ctl.guns === 2)), 'controls.guns is 1 or 2, for the gun layout.')
   const guns = ctl.layout === 'gun' ? ctl.guns ?? 1 : undefined
